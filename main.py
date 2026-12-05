@@ -1,34 +1,36 @@
-#!/usr/bin/env python3
-"""Entry for the make.fun bounty "Sum up 4 December's world news in one image".
+"""Entrypoint for the Dec 4 news-image entry.
 
-Writes the pre-rendered summary image to /output/entry.png
-(or $OUTPUT_DIR/entry.png when OUTPUT_DIR is set).
-
-The image is a 1024x1024 summary of the top world news of Friday,
-4 December 2026, rendered from verified reports (see README.md).
-It is bundled in this repo under assets/entry.png; this script copies
-it to the location the bounty expects.
+Renders the 1024x1024 world-news summary image with render.py and writes
+it to /output/entry.png (or $MAKEFUN_OUTPUT_DIR/entry.png when set), plus a
+copy at assets/entry.png inside this repository. No network access; the
+output is byte-identical on repeated runs.
 """
+
 import os
-import shutil
-import sys
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "assets", "entry.png")
-OUT_DIR = os.environ.get("OUTPUT_DIR", "/output")
-DST = os.path.join(OUT_DIR, "entry.png")
+import render
+
+REPO_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-def main() -> int:
-    if not os.path.exists(SRC):
-        print(f"error: bundled image not found: {SRC}", file=sys.stderr)
-        return 1
-    os.makedirs(OUT_DIR, exist_ok=True)
-    shutil.copyfile(SRC, DST)
-    size = os.path.getsize(DST)
-    print(f"wrote {DST} ({size} bytes)")
-    return 0
+def output_dir():
+    """Where the graded image goes: $MAKEFUN_OUTPUT_DIR, else /output."""
+    return os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+
+
+def main():
+    image = render.render_image()
+    dest = os.path.join(output_dir(), "entry.png")
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    image.save(dest, format="PNG")
+
+    # Keep a copy beside the code so the repo itself holds the image.
+    local = os.path.join(REPO_DIR, "assets", "entry.png")
+    os.makedirs(os.path.dirname(local), exist_ok=True)
+    image.save(local, format="PNG")
+    print(f"wrote {dest}")
+    print(f"wrote {local}")
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
